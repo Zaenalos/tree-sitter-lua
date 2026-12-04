@@ -57,6 +57,7 @@
 ; --- Parameters ---
 (parlist (namelist (Name) @variable.parameter))
 (varargparam (vararg) @variable.parameter)
+(varargparam name: (Name) @variable.parameter)
 
 ; --- Special variables ---
 ; self is always @variable.builtin in OOP context
@@ -84,14 +85,14 @@
 
 ; --- Builtin globals ---
 ; Standard library modules
-((Name) @variable.builtin
+((primary base: (Name) @variable.builtin)
   (#any-of? @variable.builtin
     "_G" "_ENV" "_VERSION"
     "coroutine" "debug" "io" "math"
     "os" "package" "string" "table" "utf8"))
 
 ; --- Builtin functions ---
-((Name) @function.builtin
+((primary base: (Name) @function.builtin)
   (#any-of? @function.builtin
     "assert" "collectgarbage" "dofile" "error"
     "getmetatable" "ipairs" "load" "loadfile"

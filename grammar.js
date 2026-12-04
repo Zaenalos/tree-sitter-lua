@@ -66,14 +66,39 @@ const right_ops = [
  */
 const list_of = (rule) => seq(rule, repeat(seq(",", rule)));
 
+/** @param {GrammarSymbols<"Name" | "primary" | "exp">} $ */
+const assignable_primary_forms = ($) => [
+  field("base", $.Name),
+  prec.left(
+    PRECEDENCE.INDEX,
+    seq(field("object", $.primary), "[", field("index", $.exp), "]"),
+  ),
+  prec.left(PRECEDENCE.FIELD, seq(field("object", $.primary), ".", field("field", $.Name))),
+];
+
 export default grammar({
   name: "lua",
 
   word: ($) => $.Name,
 
-  extras: ($) => [$.comment, /\s/],
+  reserved: {
+    global: (_) => [
+      "and", "break", "do", "else", "elseif", "end", "false", "for",
+      "function", "global", "goto", "if", "in", "local", "nil", "not",
+      "or", "repeat", "return", "then", "true", "until", "while",
+    ],
+  },
 
-  externals: ($) => [$._long_string, $._long_comment_body],
+  extras: ($) => [$.comment, /[ \t\n\r\f\v]/],
+
+  externals: ($) => [
+    $._long_string,
+    $._long_comment_body,
+    $._long_comment_end,
+    $.numeral,
+    $.escape_sequence,
+    $._error_recovery,
+  ],
 
   supertypes: ($) => [$.exp, $.stat], // added this to reduce `parse` noise
 
@@ -93,7 +118,11 @@ export default grammar({
     // Comments
     // =========================================================================
 
-    comment: ($) => choice(seq("--", $._long_comment_body), seq("--", /[^\n]*/)),
+    comment: ($) =>
+      choice(
+        seq("--", $._long_comment_body, $._long_comment_end),
+        seq("--", token.immediate(/[^\r\n]*/)),
+      ),
 
     // =========================================================================
     // Identifiers
@@ -109,47 +138,16 @@ export default grammar({
     nil: (_) => "nil",
     boolean: (_) => choice("false", "true"),
 
-    numeral: (_) =>
-      token(
-        choice(
-          /0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+[pP][+-]?[0-9]+/,
-          /0[xX][0-9a-fA-F]+[pP][+-]?[0-9]+/,
-          /0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+/,
-          /0[xX][0-9a-fA-F]+/,
-          /[0-9]+(\.[0-9]*)?[eE][+-]?[0-9]+/,
-          /\.[0-9]+[eE][+-]?[0-9]+/,
-          /[0-9]+\.[0-9]*/,
-          /\.[0-9]+/,
-          /[0-9]+/,
-        ),
-      ),
-
     string: ($) => choice($.short_string, $.long_string),
 
     short_string: ($) =>
       choice(
-        seq('"', repeat(choice($._string_content_double, $.escape_sequence)), '"'),
-        seq("'", repeat(choice($._string_content_single, $.escape_sequence)), "'"),
+        seq('"', repeat(choice($._string_content_double, $.escape_sequence)), token.immediate('"')),
+        seq("'", repeat(choice($._string_content_single, $.escape_sequence)), token.immediate("'")),
       ),
 
-    _string_content_double: (_) => token.immediate(/[^"\\\n]+/),
-    _string_content_single: (_) => token.immediate(/[^'\\\n]+/),
-
-    escape_sequence: (_) =>
-      token.immediate(
-        seq(
-          "\\",
-          choice(
-            /[abfnrtvz\\"']/,
-            /\n/,
-            /\r\n/,
-            /[0-9]{1,3}/,
-            /x[0-9a-fA-F]{2}/,
-            /u\{[0-9a-fA-F]+\}/,
-            /z\s*/,
-          ),
-        ),
-      ),
+    _string_content_double: (_) => token.immediate(/[^"\\\r\n]+/),
+    _string_content_single: (_) => token.immediate(/[^'\\\r\n]+/),
 
     long_string: ($) => $._long_string,
 
@@ -171,18 +169,8 @@ export default grammar({
 
     primary: ($) =>
       choice(
-        // Base forms
-        field("base", $.Name),
+        ...assignable_primary_forms($),
         seq("(", field("value", $.exp), ")"),
-
-        // Suffix: index access  primary[exp]
-        prec.left(
-          PRECEDENCE.INDEX,
-          seq(field("object", $.primary), "[", field("index", $.exp), "]"),
-        ),
-
-        // Suffix: field access  primary.Name
-        prec.left(PRECEDENCE.FIELD, seq(field("object", $.primary), ".", field("field", $.Name))),
 
         // Suffix: call  primary(args)
         prec.left(PRECEDENCE.CALL, seq(field("function", $.primary), field("args", $.args))),
@@ -193,6 +181,9 @@ export default grammar({
           seq(field("object", $.primary), ":", field("method", $.Name), field("args", $.args)),
         ),
       ),
+
+    // Keep the extra reduction in assignment targets only.
+    _assignable_primary: ($) => choice(...assignable_primary_forms($)),
 
     // args ::= '(' [explist] ')' | tableconstructor | LiteralString
     args: ($) => choice(seq("(", optional($.explist), ")"), $.tableconstructor, $.string),
@@ -246,7 +237,7 @@ export default grammar({
     // Lists
     // =========================================================================
 
-    varlist: ($) => list_of($.primary),
+    varlist: ($) => list_of(alias($._assignable_primary, $.primary)),
     namelist: ($) => list_of($.Name),
     explist: ($) => list_of($.exp),
 
@@ -342,7 +333,6 @@ export default grammar({
     empty_stat: (_) => ";",
 
     // varlist '=' explist
-    // varlist uses primary instead of var — primary covers all lvalue forms
     assignment: ($) => seq(field("targets", $.varlist), "=", field("values", $.explist)),
 
     // functioncall as a statement — primary with args suffix

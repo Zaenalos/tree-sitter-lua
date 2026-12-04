@@ -52,6 +52,10 @@
             {
               "type": "SYMBOL",
               "name": "_long_comment_body"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_long_comment_end"
             }
           ]
         },
@@ -63,8 +67,11 @@
               "value": "--"
             },
             {
-              "type": "PATTERN",
-              "value": "[^\\n]*"
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "PATTERN",
+                "value": "[^\\r\\n]*"
+              }
             }
           ]
         }
@@ -94,50 +101,6 @@
           "value": "true"
         }
       ]
-    },
-    "numeral": {
-      "type": "TOKEN",
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "PATTERN",
-            "value": "0[xX][0-9a-fA-F]*\\.[0-9a-fA-F]+[pP][+-]?[0-9]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "0[xX][0-9a-fA-F]+[pP][+-]?[0-9]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "0[xX][0-9a-fA-F]*\\.[0-9a-fA-F]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "0[xX][0-9a-fA-F]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[0-9]+(\\.[0-9]*)?[eE][+-]?[0-9]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "\\.[0-9]+[eE][+-]?[0-9]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[0-9]+\\.[0-9]*"
-          },
-          {
-            "type": "PATTERN",
-            "value": "\\.[0-9]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[0-9]+"
-          }
-        ]
-      }
     },
     "string": {
       "type": "CHOICE",
@@ -179,8 +142,11 @@
               }
             },
             {
-              "type": "STRING",
-              "value": "\""
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "\""
+              }
             }
           ]
         },
@@ -208,8 +174,11 @@
               }
             },
             {
-              "type": "STRING",
-              "value": "'"
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "'"
+              }
             }
           ]
         }
@@ -219,59 +188,14 @@
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "[^\"\\\\\\n]+"
+        "value": "[^\"\\\\\\r\\n]+"
       }
     },
     "_string_content_single": {
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "[^'\\\\\\n]+"
-      }
-    },
-    "escape_sequence": {
-      "type": "IMMEDIATE_TOKEN",
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "\\"
-          },
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "PATTERN",
-                "value": "[abfnrtvz\\\\\"']"
-              },
-              {
-                "type": "PATTERN",
-                "value": "\\n"
-              },
-              {
-                "type": "PATTERN",
-                "value": "\\r\\n"
-              },
-              {
-                "type": "PATTERN",
-                "value": "[0-9]{1,3}"
-              },
-              {
-                "type": "PATTERN",
-                "value": "x[0-9a-fA-F]{2}"
-              },
-              {
-                "type": "PATTERN",
-                "value": "u\\{[0-9a-fA-F]+\\}"
-              },
-              {
-                "type": "PATTERN",
-                "value": "z\\s*"
-              }
-            ]
-          }
-        ]
+        "value": "[^'\\\\\\r\\n]+"
       }
     },
     "long_string": {
@@ -288,27 +212,6 @@
             "type": "SYMBOL",
             "name": "Name"
           }
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "STRING",
-              "value": "("
-            },
-            {
-              "type": "FIELD",
-              "name": "value",
-              "content": {
-                "type": "SYMBOL",
-                "name": "exp"
-              }
-            },
-            {
-              "type": "STRING",
-              "value": ")"
-            }
-          ]
         },
         {
           "type": "PREC_LEFT",
@@ -373,6 +276,27 @@
           }
         },
         {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "("
+            },
+            {
+              "type": "FIELD",
+              "name": "value",
+              "content": {
+                "type": "SYMBOL",
+                "name": "exp"
+              }
+            },
+            {
+              "type": "STRING",
+              "value": ")"
+            }
+          ]
+        },
+        {
           "type": "PREC_LEFT",
           "value": 13,
           "content": {
@@ -429,6 +353,81 @@
                 "content": {
                   "type": "SYMBOL",
                   "name": "args"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_assignable_primary": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "base",
+          "content": {
+            "type": "SYMBOL",
+            "name": "Name"
+          }
+        },
+        {
+          "type": "PREC_LEFT",
+          "value": 13,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "object",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "primary"
+                }
+              },
+              {
+                "type": "STRING",
+                "value": "["
+              },
+              {
+                "type": "FIELD",
+                "name": "index",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "exp"
+                }
+              },
+              {
+                "type": "STRING",
+                "value": "]"
+              }
+            ]
+          }
+        },
+        {
+          "type": "PREC_LEFT",
+          "value": 13,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "object",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "primary"
+                }
+              },
+              {
+                "type": "STRING",
+                "value": "."
+              },
+              {
+                "type": "FIELD",
+                "name": "field",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "Name"
                 }
               }
             ]
@@ -1314,8 +1313,13 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "primary"
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_assignable_primary"
+          },
+          "named": true,
+          "value": "primary"
         },
         {
           "type": "REPEAT",
@@ -1327,8 +1331,13 @@
                 "value": ","
               },
               {
-                "type": "SYMBOL",
-                "name": "primary"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_assignable_primary"
+                },
+                "named": true,
+                "value": "primary"
               }
             ]
           }
@@ -2711,7 +2720,7 @@
     },
     {
       "type": "PATTERN",
-      "value": "\\s"
+      "value": "[ \\t\\n\\r\\f\\v]"
     }
   ],
   "conflicts": [
@@ -2728,6 +2737,22 @@
     {
       "type": "SYMBOL",
       "name": "_long_comment_body"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_long_comment_end"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "numeral"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "escape_sequence"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_error_recovery"
     }
   ],
   "inline": [],
@@ -2735,5 +2760,100 @@
     "exp",
     "stat"
   ],
-  "reserved": {}
+  "reserved": {
+    "global": [
+      {
+        "type": "STRING",
+        "value": "and"
+      },
+      {
+        "type": "STRING",
+        "value": "break"
+      },
+      {
+        "type": "STRING",
+        "value": "do"
+      },
+      {
+        "type": "STRING",
+        "value": "else"
+      },
+      {
+        "type": "STRING",
+        "value": "elseif"
+      },
+      {
+        "type": "STRING",
+        "value": "end"
+      },
+      {
+        "type": "STRING",
+        "value": "false"
+      },
+      {
+        "type": "STRING",
+        "value": "for"
+      },
+      {
+        "type": "STRING",
+        "value": "function"
+      },
+      {
+        "type": "STRING",
+        "value": "global"
+      },
+      {
+        "type": "STRING",
+        "value": "goto"
+      },
+      {
+        "type": "STRING",
+        "value": "if"
+      },
+      {
+        "type": "STRING",
+        "value": "in"
+      },
+      {
+        "type": "STRING",
+        "value": "local"
+      },
+      {
+        "type": "STRING",
+        "value": "nil"
+      },
+      {
+        "type": "STRING",
+        "value": "not"
+      },
+      {
+        "type": "STRING",
+        "value": "or"
+      },
+      {
+        "type": "STRING",
+        "value": "repeat"
+      },
+      {
+        "type": "STRING",
+        "value": "return"
+      },
+      {
+        "type": "STRING",
+        "value": "then"
+      },
+      {
+        "type": "STRING",
+        "value": "true"
+      },
+      {
+        "type": "STRING",
+        "value": "until"
+      },
+      {
+        "type": "STRING",
+        "value": "while"
+      }
+    ]
+  }
 }

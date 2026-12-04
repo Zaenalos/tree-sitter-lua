@@ -12,7 +12,7 @@ You might want to check the Zed extension I'm working on: https://github.com/Zae
 
 ## Features
 
-- Full Lua 5.1 - 5.5 syntax support including `global` declarations, attributes (`<const>`, `<close>`), and `global *`
+- Lua 5.5 syntax support including `global` declarations, attributes (`<const>`, `<close>`), and `global *`
 - Complete syntax highlighting, check [highlights.scm](https://github.com/Zaenalos/tree-sitter-lua/blob/main/queries/highlights.scm)
 
 ## Usage
@@ -35,7 +35,7 @@ tree-sitter parse test-lua/*.lua
 
 | Suite                                                           | Status                        |
 | --------------------------------------------------------------- | ----------------------------- |
-| Corpus (literals, expressions, statements, functions, comments) | ✅ 55/55 passing              |
+| Corpus (literals, expressions, statements, functions, comments) | ✅ 75/75 passing              |
 | Sample file parsing (`test-lua/*.lua`)                          | ✅ No errors or missing nodes |
 
 ## Contributing
